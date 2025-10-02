@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Student Course Recommendation System</title>
+  <style>
+    body { font-family: Arial, sans-serif; background:#f5f7fa; margin:0; padding:0; }
+    .container { max-width:700px; margin:40px auto; background:#fff; padding:30px; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.1); }
+    h1,h2,h3 { text-align:center; color:#333; }
+    .hidden { display:none; }
+    button { background:#007bff; color:white; border:none; padding:10px 20px; margin:10px; border-radius:5px; cursor:pointer; font-size:16px; }
+    button:hover { background:#0056b3; }
+    input[type="number"] { width:80px; padding:5px; margin:5px; }
+    label { display:block; margin:8px 0; }
+    #quizQuestion { margin:20px 0; }
+    #resultCard { background:#f0f8ff; padding:20px; border-radius:8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Welcome -->
+    <div id="stage-welcome">
+      <h1>Welcome to Student Course Recommendation System</h1>
+      <p style="text-align:center;">Get the right guidance for your future.</p>
+      <div style="text-align:center;">
+        <button id="startBtn">Start</button>
+      </div>
+    </div>
+
+    <!-- Marks input -->
+    <div id="stage-marks" class="hidden">
+      <h2>Enter Your Higher Secondary Marks</h2>
+      <label>Maths: <input type="number" id="maths" min="0" max="100"></label>
+      <label>Physics: <input type="number" id="physics" min="0" max="100"></label>
+      <label>Chemistry: <input type="number" id="chemistry" min="0" max="100"></label>
+      <label>Biology: <input type="number" id="biology" min="0" max="100"></label>
+      <label>Computer Science: <input type="number" id="cs" min="0" max="100"></label>
+      <button id="nextSkillsBtn">Next</button>
+    </div>
+
+    <!-- Skills -->
+    <div id="stage-skills" class="hidden">
+      <h2>Select Your Skills (optional)</h2>
+      <label><input type="checkbox" value="coding"> Coding</label>
+      <label><input type="checkbox" value="circuits"> Circuits</label>
+      <label><input type="checkbox" value="creativity"> Creativity & Design</label>
+      <label><input type="checkbox" value="machines"> Machines</label>
+      <label><input type="checkbox" value="communication"> Communication</label>
+      <button id="startQuizBtn">Start Quiz</button>
+    </div>
+
+    <!-- Quiz -->
+    <div id="stage-quiz" class="hidden">
+      <h2 id="quizTitle">Quiz</h2>
+      <div id="quizQuestion"></div>
+      <button id="nextQuestionBtn">Next Question</button>
+    </div>
+
+    <!-- Result -->
+    <div id="stage-result" class="hidden">
+      <h2>Your Recommended Course</h2>
+      <div id="resultCard"></div>
+      <div style="text-align:center;">
+        <button id="restartBtn">Restart</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  document.addEventListener("DOMContentLoaded", function() {
+    // Elements
+    const welcomeStage = document.getElementById("stage-welcome");
+    const marksStage = document.getElementById("stage-marks");
+    const skillsStage = document.getElementById("stage-skills");
+    const quizStage = document.getElementById("stage-quiz");
+    const resultStage = document.getElementById("stage-result");
+    const resultCard = document.getElementById("resultCard");
+    const quizTitle = document.getElementById("quizTitle");
+    const quizQuestionDiv = document.getElementById("quizQuestion");
+
+    // Data
+    let marks = {};
+    let selectedSkills = [];
+    let quizOrder = [];
+    let currentQuizIndex = 0;
+    let quizScores = {};
+    let quizDataIndex = 0;
+    let quizData = [];
+
+    // Questions
+    const questions = {
+      maths:[
+        {q:"Integral of x² dx?", options:["x³/3 + C","2x + C","x² + C"], answer:"x³/3 + C"},
+        {q:"Derivative of sin(x)?", options:["cos(x)","-cos(x)","-sin(x)"], answer:"cos(x)"},
+        {q:"Solve: 2x + 5 = 15", options:["5","10","2.5"], answer:"5"},
+        {q:"Limit of (1+1/n)^n as n→∞?", options:["e","1","∞"], answer:"e"},
+        {q:"Factorize: x² - 9", options:["(x-3)(x+3)","(x-9)(x+1)","(x-1)(x+9)"], answer:"(x-3)(x+3)"}
+      ],
+      physics:[
+        {q:"Unit of Force?", options:["Newton","Joule","Watt"], answer:"Newton"},
+        {q:"Speed of light?", options:["3x10^8 m/s","3x10^6 m/s","3x10^5 km/s"], answer:"3x10^8 m/s"},
+        {q:"Formula of Work?", options:["Force x Distance","Mass x Acceleration","Power x Time"], answer:"Force x Distance"},
+        {q:"SI unit of Power?", options:["Watt","Newton","Pascal"], answer:"Watt"},
+        {q:"Energy stored in a stretched spring?", options:["½kx²","mv²","mgh"], answer:"½kx²"}
+      ],
+      chemistry:[
+        {q:"Atomic number of Oxygen?", options:["8","16","10"], answer:"8"},
+        {q:"pH of neutral solution?", options:["7","1","14"], answer:"7"},
+        {q:"Chemical formula of water?", options:["H₂O","CO₂","NaCl"], answer:"H₂O"},
+        {q:"Avogadro’s number?", options:["6.022x10^23","3.14","9.81"], answer:"6.022x10^23"},
+        {q:"Type of bond in NaCl?", options:["Ionic","Covalent","Metallic"], answer:"Ionic"}
+      ],
+      biology:[
+        {q:"Powerhouse of the cell?", options:["Mitochondria","Nucleus","Ribosome"], answer:"Mitochondria"},
+        {q:"Genetic material?", options:["DNA","RNA","Protein"], answer:"DNA"},
+        {q:"Blood pumping organ?", options:["Heart","Liver","Lung"], answer:"Heart"},
+        {q:"Process of food making in plants?", options:["Photosynthesis","Respiration","Digestion"], answer:"Photosynthesis"},
+        {q:"Largest organ in human body?", options:["Skin","Liver","Brain"], answer:"Skin"}
+      ],
+      cs:[
+        {q:"Binary of 5?", options:["101","110","111"], answer:"101"},
+        {q:"Full form of HTML?", options:["Hyper Text Markup Language","HighText Machine Language","Hyperlink Markup Language"], answer:"Hyper Text Markup Language"},
+        {q:"Shortcut for Copy?", options:["Ctrl+C","Ctrl+X","Ctrl+V"], answer:"Ctrl+C"},
+        {q:"Programming language?", options:["Python","Excel","MS Word"], answer:"Python"},
+        {q:"Logic gates are in?", options:["Digital circuits","Chemistry","Biology"], answer:"Digital circuits"}
+      ],
+      coding:[
+        {q:"Which is not a language?", options:["Python","Java","Google"], answer:"Google"},
+        {q:"Loop that repeats 10 times?", options:["for","if","switch"], answer:"for"},
+        {q:"Data structure with FIFO?", options:["Queue","Stack","Tree"], answer:"Queue"},
+        {q:"Result of 2+3*2?", options:["8","10","12"], answer:"8"},
+        {q:"Function keyword in JS?", options:["function","method","fun"], answer:"function"}
+      ],
+      circuits:[
+        {q:"Unit of resistance?", options:["Ohm","Volt","Ampere"], answer:"Ohm"},
+        {q:"Device storing charge?", options:["Capacitor","Resistor","Inductor"], answer:"Capacitor"},
+        {q:"AC means?", options:["Alternating Current","Active Current","Average Current"], answer:"Alternating Current"},
+        {q:"Symbol V stands for?", options:["Voltage","Velocity","Vector"], answer:"Voltage"},
+        {q:"Device converting AC to DC?", options:["Diode","Capacitor","Coil"], answer:"Diode"}
+      ],
+      creativity:[
+        {q:"Tool for drawing?", options:["Pencil","Keyboard","Hammer"], answer:"Pencil"},
+        {q:"Software for design?", options:["AutoCAD","Excel","Python"], answer:"AutoCAD"},
+        {q:"Primary colors count?", options:["3","2","4"], answer:"3"},
+        {q:"Which is 3D design?", options:["Modeling","Sketching","Sculpting"], answer:"Modeling"},
+        {q:"Architect designs?", options:["Buildings","Medicine","Machines"], answer:"Buildings"}
+      ],
+      machines:[
+        {q:"Engine type in cars?", options:["IC Engine","Electric Motor","Nuclear"], answer:"IC Engine"},
+        {q:"SI unit of Power?", options:["Watt","Joule","Newton"], answer:"Watt"},
+        {q:"Tool to tighten bolts?", options:["Wrench","Hammer","Saw"], answer:"Wrench"},
+        {q:"Which needs fuel?", options:["Engine","Wheel","Table"], answer:"Engine"},
+        {q:"Robot is a?", options:["Machine","Animal","Plant"], answer:"Machine"}
+      ],
+      communication:[
+        {q:"Email stands for?", options:["Electronic Mail","Easy Mail","End Mail"], answer:"Electronic Mail"},
+        {q:"Body language is?", options:["Non-verbal","Verbal","Written"], answer:"Non-verbal"},
+        {q:"Device to call?", options:["Phone","TV","Fan"], answer:"Phone"},
+        {q:"Zoom used for?", options:["Video meetings","Cooking","Drawing"], answer:"Video meetings"},
+        {q:"Listening is?", options:["Communication","Coding","Drawing"], answer:"Communication"}
+      ]
+    };
+
+    // Events
+    document.getElementById("startBtn").onclick = () => { 
+      welcomeStage.classList.add("hidden"); 
+      marksStage.classList.remove("hidden"); 
+    }
+
+    document.getElementById("nextSkillsBtn").onclick = () => {
+      marks = {
+        maths: parseInt(document.getElementById("maths").value)||0,
+        physics: parseInt(document.getElementById("physics").value)||0,
+        chemistry: parseInt(document.getElementById("chemistry").value)||0,
+        biology: parseInt(document.getElementById("biology").value)||0,
+        cs: parseInt(document.getElementById("cs").value)||0
+      };
+      marksStage.classList.add("hidden");
+      skillsStage.classList.remove("hidden");
+    }
+
+    document.getElementById("startQuizBtn").onclick = () => {
+  // get selected skills
+  selectedSkills = [...document.querySelectorAll("#stage-skills input:checked")].map(cb=>cb.value);
+
+  // find subject with highest marks
+  let highestSubject = Object.keys(marks).reduce((a, b) => marks[a] > marks[b] ? a : b);
+
+  // quiz order = highest subject + chosen skills
+  quizOrder = [highestSubject, ...selectedSkills];
+
+  quizScores = {};
+  currentQuizIndex = 0;
+  quizStage.classList.remove("hidden");
+  skillsStage.classList.add("hidden");
+  loadQuiz();
+};
+
+
+    document.getElementById("nextQuestionBtn").onclick = () => {
+      const selected = document.querySelector('input[name="answer"]:checked');
+      if(!selected){ alert("Select an answer!"); return; }
+      const currentSkill = quizOrder[currentQuizIndex];
+      if(selected.value === quizData[quizDataIndex].answer){ quizScores[currentSkill]=(quizScores[currentSkill]||0)+1; }
+      quizDataIndex++;
+      showQuestion();
+    }
+
+    document.getElementById("restartBtn").onclick = () => {
+      resultStage.classList.add("hidden");
+      welcomeStage.classList.remove("hidden");
+    }
+
+    function loadQuiz(){
+  if(currentQuizIndex >= quizOrder.length){ showResult(); return; }
+  const skill = quizOrder[currentQuizIndex];
+  quizTitle.innerText = `Quiz: ${skill.toUpperCase()}`;
+  quizData = questions[skill] || [];
+  quizDataIndex = 0;
+  quizScores[skill] = 0;
+  showQuestion();
+}
+
+function showQuestion(){
+  if(quizDataIndex >= quizData.length){ currentQuizIndex++; loadQuiz(); return; }
+  const q = quizData[quizDataIndex];
+  let html = `<p>${q.q}</p>`;
+  q.options.forEach(opt=>{
+    html += `<label><input type="radio" name="answer" value="${opt}"> ${opt}</label>`;
+  });
+  quizQuestionDiv.innerHTML = html;
+}
+
+function showResult(){
+  quizStage.classList.add("hidden");
+
+  // find highest subject again
+  let highestSubject = Object.keys(marks).reduce((a, b) => marks[a] > marks[b] ? a : b);
+
+  // Prepare recommendation logic
+  let recommendations = [];
+
+  // Subject-based courses
+  if(highestSubject === "maths"){
+    recommendations.push("Computer Science", "AI & Data Science", "Applied Mathematics");
+  } else if(highestSubject === "physics"){
+    recommendations.push("Mechanical Engineering", "Electrical Engineering", "Robotics");
+  } else if(highestSubject === "chemistry"){
+    recommendations.push("Chemical Engineering", "Biotechnology", "Pharmacy");
+  } else if(highestSubject === "biology"){
+    recommendations.push("Biotech", "Medicine", "Microbiology");
+  } else if(highestSubject === "cs"){
+    recommendations.push("Software Engineering", "Information Technology", "Cyber Security");
+  }
+
+  // Skill-based extra recommendations
+  if(selectedSkills.includes("coding")){
+    recommendations.push("Full-Stack Development", "AI & Machine Learning");
+  }
+  if(selectedSkills.includes("circuits")){
+    recommendations.push("Electronics Engineering", "Embedded Systems");
+  }
+  if(selectedSkills.includes("creativity")){
+    recommendations.push("Architecture", "Graphic Design", "UI/UX");
+  }
+  if(selectedSkills.includes("machines")){
+    recommendations.push("Mechanical Engineering", "Automation", "Robotics");
+  }
+  if(selectedSkills.includes("communication")){
+    recommendations.push("Mass Communication", "Business Management", "Public Relations");
+  }
+
+  // remove duplicates
+  recommendations = [...new Set(recommendations)];
+
+  // Build result card
+  let resultHTML = `
+    <h3>Course Recommendation Result</h3>
+    <p><b>Your strongest subject:</b> ${highestSubject.toUpperCase()}</p>
+    <p><b>Your chosen skills:</b> ${selectedSkills.length > 0 ? selectedSkills.join(", ") : "None"}</p>
+    <h4>Recommended Courses:</h4>
+    <ul>
+      ${recommendations.map(c => `<li>${c}</li>`).join("")}
+    </ul>
+  `;
+
+  resultCard.innerHTML = resultHTML;
+  resultStage.classList.remove("hidden");
+}
+
+
+
+  });
+  </script>
+</body>
+</html>
