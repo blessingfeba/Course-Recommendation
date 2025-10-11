@@ -38,6 +38,21 @@
       <button id="nextSkillsBtn">Next</button>
     </div>
 
+    <!-- Competitive Exam -->
+    <div id="stage-exam" class="hidden">
+      <h2>Competitive Exam Details</h2>
+      <p>Have you attended any competitive exam?</p>
+      <label><input type="radio" name="examAttended" value="yes"> Yes</label>
+      <label><input type="radio" name="examAttended" value="no"> No</label>
+
+      <div id="examDetails" class="hidden" style="margin-top:10px;">
+        <label>KEAM Mark: <input type="number" id="keam" min="0" max="600"></label>
+        <label>JEE Mark: <input type="number" id="jee" min="0" max="360"></label>
+      </div>
+
+      <button id="examNextBtn">Next</button>
+    </div>
+
     <!-- Skills -->
     <div id="stage-skills" class="hidden">
       <h2>Select Your Skills (optional)</h2>
@@ -46,7 +61,7 @@
       <label><input type="checkbox" value="creativity"> Creativity & Design</label>
       <label><input type="checkbox" value="machines"> Machines</label>
       <label><input type="checkbox" value="communication"> Communication</label>
-      <button id="startQuizBtn">Start Quiz</button>
+      <button id="startQuizBtn">Next</button>
     </div>
 
     <!-- Quiz -->
@@ -68,9 +83,10 @@
 
   <script>
   document.addEventListener("DOMContentLoaded", function() {
-    // Elements
+
     const welcomeStage = document.getElementById("stage-welcome");
     const marksStage = document.getElementById("stage-marks");
+    const examStage = document.getElementById("stage-exam");
     const skillsStage = document.getElementById("stage-skills");
     const quizStage = document.getElementById("stage-quiz");
     const resultStage = document.getElementById("stage-result");
@@ -78,7 +94,6 @@
     const quizTitle = document.getElementById("quizTitle");
     const quizQuestionDiv = document.getElementById("quizQuestion");
 
-    // Data
     let marks = {};
     let selectedSkills = [];
     let quizOrder = [];
@@ -87,86 +102,26 @@
     let quizDataIndex = 0;
     let quizData = [];
 
-    // Questions
     const questions = {
-      maths:[
-        {q:"Integral of x² dx?", options:["x³/3 + C","2x + C","x² + C"], answer:"x³/3 + C"},
-        {q:"Derivative of sin(x)?", options:["cos(x)","-cos(x)","-sin(x)"], answer:"cos(x)"},
-        {q:"Solve: 2x + 5 = 15", options:["5","10","2.5"], answer:"5"},
-        {q:"Limit of (1+1/n)^n as n→∞?", options:["e","1","∞"], answer:"e"},
-        {q:"Factorize: x² - 9", options:["(x-3)(x+3)","(x-9)(x+1)","(x-1)(x+9)"], answer:"(x-3)(x+3)"}
-      ],
-      physics:[
-        {q:"Unit of Force?", options:["Newton","Joule","Watt"], answer:"Newton"},
-        {q:"Speed of light?", options:["3x10^8 m/s","3x10^6 m/s","3x10^5 km/s"], answer:"3x10^8 m/s"},
-        {q:"Formula of Work?", options:["Force x Distance","Mass x Acceleration","Power x Time"], answer:"Force x Distance"},
-        {q:"SI unit of Power?", options:["Watt","Newton","Pascal"], answer:"Watt"},
-        {q:"Energy stored in a stretched spring?", options:["½kx²","mv²","mgh"], answer:"½kx²"}
-      ],
-      chemistry:[
-        {q:"Atomic number of Oxygen?", options:["8","16","10"], answer:"8"},
-        {q:"pH of neutral solution?", options:["7","1","14"], answer:"7"},
-        {q:"Chemical formula of water?", options:["H₂O","CO₂","NaCl"], answer:"H₂O"},
-        {q:"Avogadro’s number?", options:["6.022x10^23","3.14","9.81"], answer:"6.022x10^23"},
-        {q:"Type of bond in NaCl?", options:["Ionic","Covalent","Metallic"], answer:"Ionic"}
-      ],
-      biology:[
-        {q:"Powerhouse of the cell?", options:["Mitochondria","Nucleus","Ribosome"], answer:"Mitochondria"},
-        {q:"Genetic material?", options:["DNA","RNA","Protein"], answer:"DNA"},
-        {q:"Blood pumping organ?", options:["Heart","Liver","Lung"], answer:"Heart"},
-        {q:"Process of food making in plants?", options:["Photosynthesis","Respiration","Digestion"], answer:"Photosynthesis"},
-        {q:"Largest organ in human body?", options:["Skin","Liver","Brain"], answer:"Skin"}
-      ],
-      cs:[
-        {q:"Binary of 5?", options:["101","110","111"], answer:"101"},
-        {q:"Full form of HTML?", options:["Hyper Text Markup Language","HighText Machine Language","Hyperlink Markup Language"], answer:"Hyper Text Markup Language"},
-        {q:"Shortcut for Copy?", options:["Ctrl+C","Ctrl+X","Ctrl+V"], answer:"Ctrl+C"},
-        {q:"Programming language?", options:["Python","Excel","MS Word"], answer:"Python"},
-        {q:"Logic gates are in?", options:["Digital circuits","Chemistry","Biology"], answer:"Digital circuits"}
-      ],
-      coding:[
-        {q:"Which is not a language?", options:["Python","Java","Google"], answer:"Google"},
-        {q:"Loop that repeats 10 times?", options:["for","if","switch"], answer:"for"},
-        {q:"Data structure with FIFO?", options:["Queue","Stack","Tree"], answer:"Queue"},
-        {q:"Result of 2+3*2?", options:["8","10","12"], answer:"8"},
-        {q:"Function keyword in JS?", options:["function","method","fun"], answer:"function"}
-      ],
-      circuits:[
-        {q:"Unit of resistance?", options:["Ohm","Volt","Ampere"], answer:"Ohm"},
-        {q:"Device storing charge?", options:["Capacitor","Resistor","Inductor"], answer:"Capacitor"},
-        {q:"AC means?", options:["Alternating Current","Active Current","Average Current"], answer:"Alternating Current"},
-        {q:"Symbol V stands for?", options:["Voltage","Velocity","Vector"], answer:"Voltage"},
-        {q:"Device converting AC to DC?", options:["Diode","Capacitor","Coil"], answer:"Diode"}
-      ],
-      creativity:[
-        {q:"Tool for drawing?", options:["Pencil","Keyboard","Hammer"], answer:"Pencil"},
-        {q:"Software for design?", options:["AutoCAD","Excel","Python"], answer:"AutoCAD"},
-        {q:"Primary colors count?", options:["3","2","4"], answer:"3"},
-        {q:"Which is 3D design?", options:["Modeling","Sketching","Sculpting"], answer:"Modeling"},
-        {q:"Architect designs?", options:["Buildings","Medicine","Machines"], answer:"Buildings"}
-      ],
-      machines:[
-        {q:"Engine type in cars?", options:["IC Engine","Electric Motor","Nuclear"], answer:"IC Engine"},
-        {q:"SI unit of Power?", options:["Watt","Joule","Newton"], answer:"Watt"},
-        {q:"Tool to tighten bolts?", options:["Wrench","Hammer","Saw"], answer:"Wrench"},
-        {q:"Which needs fuel?", options:["Engine","Wheel","Table"], answer:"Engine"},
-        {q:"Robot is a?", options:["Machine","Animal","Plant"], answer:"Machine"}
-      ],
-      communication:[
-        {q:"Email stands for?", options:["Electronic Mail","Easy Mail","End Mail"], answer:"Electronic Mail"},
-        {q:"Body language is?", options:["Non-verbal","Verbal","Written"], answer:"Non-verbal"},
-        {q:"Device to call?", options:["Phone","TV","Fan"], answer:"Phone"},
-        {q:"Zoom used for?", options:["Video meetings","Cooking","Drawing"], answer:"Video meetings"},
-        {q:"Listening is?", options:["Communication","Coding","Drawing"], answer:"Communication"}
-      ]
+      maths:[{q:"Integral of x² dx?", options:["x³/3 + C","2x + C","x² + C"], answer:"x³/3 + C"}],
+      physics:[{q:"Unit of Force?", options:["Newton","Joule","Watt"], answer:"Newton"}],
+      chemistry:[{q:"Atomic number of Oxygen?", options:["8","16","10"], answer:"8"}],
+      biology:[{q:"Powerhouse of the cell?", options:["Mitochondria","Nucleus","Ribosome"], answer:"Mitochondria"}],
+      cs:[{q:"Binary of 5?", options:["101","110","111"], answer:"101"}],
+      coding:[{q:"Which is not a language?", options:["Python","Java","Google"], answer:"Google"}],
+      circuits:[{q:"Unit of resistance?", options:["Ohm","Volt","Ampere"], answer:"Ohm"}],
+      creativity:[{q:"Tool for drawing?", options:["Pencil","Keyboard","Hammer"], answer:"Pencil"}],
+      machines:[{q:"Engine type in cars?", options:["IC Engine","Electric Motor","Nuclear"], answer:"IC Engine"}],
+      communication:[{q:"Email stands for?", options:["Electronic Mail","Easy Mail","End Mail"], answer:"Electronic Mail"}]
     };
 
-    // Events
+    // Start
     document.getElementById("startBtn").onclick = () => { 
       welcomeStage.classList.add("hidden"); 
       marksStage.classList.remove("hidden"); 
-    }
+    };
 
+    // Marks → Exam
     document.getElementById("nextSkillsBtn").onclick = () => {
       marks = {
         maths: parseInt(document.getElementById("maths").value)||0,
@@ -176,26 +131,61 @@
         cs: parseInt(document.getElementById("cs").value)||0
       };
       marksStage.classList.add("hidden");
+      examStage.classList.remove("hidden");
+    };
+
+    // Exam radio
+    const examDetails = document.getElementById("examDetails");
+    document.querySelectorAll('input[name="examAttended"]').forEach(radio => {
+      radio.addEventListener("change", e => {
+        if (e.target.value === "yes") examDetails.classList.remove("hidden");
+        else examDetails.classList.add("hidden");
+      });
+    });
+
+    // Exam → Skills
+    document.getElementById("examNextBtn").onclick = () => {
+      examStage.classList.add("hidden");
       skillsStage.classList.remove("hidden");
-    }
+    };
 
+    // Skills → Quiz / Result
     document.getElementById("startQuizBtn").onclick = () => {
-  // get selected skills
-  selectedSkills = [...document.querySelectorAll("#stage-skills input:checked")].map(cb=>cb.value);
+      selectedSkills = [...document.querySelectorAll("#stage-skills input:checked")].map(cb => cb.value);
+      const maxMark = Math.max(...Object.values(marks));
+      const topSubjects = Object.keys(marks).filter(sub => marks[sub] === maxMark);
 
-  // find subject with highest marks
-  let highestSubject = Object.keys(marks).reduce((a, b) => marks[a] > marks[b] ? a : b);
+      // Case 1: Tie → quiz
+      if (topSubjects.length > 1) {
+        quizOrder = [...topSubjects, ...selectedSkills];
+        startQuiz();
+        return;
+      }
 
-  // quiz order = highest subject + chosen skills
-  quizOrder = [highestSubject, ...selectedSkills];
+      // Case 2: 1 top + skills → quiz
+      if (topSubjects.length === 1 && selectedSkills.length > 0) {
+        quizOrder = [topSubjects[0], ...selectedSkills];
+        startQuiz();
+        return;
+      }
 
-  quizScores = {};
-  currentQuizIndex = 0;
-  quizStage.classList.remove("hidden");
-  skillsStage.classList.add("hidden");
-  loadQuiz();
-};
+      // Case 3: 1 top + no skill → skip quiz
+      if (topSubjects.length === 1 && selectedSkills.length === 0) {
+        skillsStage.classList.add("hidden");
+        resultStage.classList.remove("hidden");
+        resultCard.innerHTML = "<p>Generating your recommendation...</p>";
+        setTimeout(() => showResult(topSubjects[0], selectedSkills), 800);
+        return;
+      }
+    };
 
+    function startQuiz(){
+      quizScores = {};
+      currentQuizIndex = 0;
+      skillsStage.classList.add("hidden");
+      quizStage.classList.remove("hidden");
+      loadQuiz();
+    }
 
     document.getElementById("nextQuestionBtn").onclick = () => {
       const selected = document.querySelector('input[name="answer"]:checked');
@@ -204,93 +194,72 @@
       if(selected.value === quizData[quizDataIndex].answer){ quizScores[currentSkill]=(quizScores[currentSkill]||0)+1; }
       quizDataIndex++;
       showQuestion();
-    }
+    };
 
     document.getElementById("restartBtn").onclick = () => {
       resultStage.classList.add("hidden");
       welcomeStage.classList.remove("hidden");
-    }
+    };
 
     function loadQuiz(){
-  if(currentQuizIndex >= quizOrder.length){ showResult(); return; }
-  const skill = quizOrder[currentQuizIndex];
-  quizTitle.innerText = `Quiz: ${skill.toUpperCase()}`;
-  quizData = questions[skill] || [];
-  quizDataIndex = 0;
-  quizScores[skill] = 0;
-  showQuestion();
-}
+      if(currentQuizIndex >= quizOrder.length){ showResult(); return; }
+      const skill = quizOrder[currentQuizIndex];
+      quizTitle.innerText = `Quiz: ${skill.toUpperCase()}`;
+      quizData = questions[skill] || [];
+      quizDataIndex = 0;
+      quizScores[skill] = 0;
+      showQuestion();
+    }
 
-function showQuestion(){
-  if(quizDataIndex >= quizData.length){ currentQuizIndex++; loadQuiz(); return; }
-  const q = quizData[quizDataIndex];
-  let html = `<p>${q.q}</p>`;
-  q.options.forEach(opt=>{
-    html += `<label><input type="radio" name="answer" value="${opt}"> ${opt}</label>`;
-  });
-  quizQuestionDiv.innerHTML = html;
-}
+    function showQuestion(){
+      if(quizDataIndex >= quizData.length){ currentQuizIndex++; loadQuiz(); return; }
+      const q = quizData[quizDataIndex];
+      let html = `<p>${q.q}</p>`;
+      q.options.forEach(opt=>{
+        html += `<label><input type="radio" name="answer" value="${opt}"> ${opt}</label>`;
+      });
+      quizQuestionDiv.innerHTML = html;
+    }
 
-function showResult(){
-  quizStage.classList.add("hidden");
+    function showResult(topSubject, selectedSkillsParam){
+      quizStage.classList.add("hidden");
+      resultStage.classList.remove("hidden");
 
-  // find highest subject again
-  let highestSubject = Object.keys(marks).reduce((a, b) => marks[a] > marks[b] ? a : b);
+      // Fallbacks
+      const selected = selectedSkillsParam || selectedSkills;
+      let highestSubject = topSubject || Object.keys(marks).reduce((a, b) => marks[a] > marks[b] ? a : b);
 
-  // Prepare recommendation logic
-  let recommendations = [];
+      let recommendations = [];
 
-  // Subject-based courses
-  if(highestSubject === "maths"){
-    recommendations.push("Computer Science", "AI & Data Science", "Applied Mathematics");
-  } else if(highestSubject === "physics"){
-    recommendations.push("Mechanical Engineering", "Electrical Engineering", "Robotics");
-  } else if(highestSubject === "chemistry"){
-    recommendations.push("Chemical Engineering", "Biotechnology", "Pharmacy");
-  } else if(highestSubject === "biology"){
-    recommendations.push("Biotech", "Medicine", "Microbiology");
-  } else if(highestSubject === "cs"){
-    recommendations.push("Software Engineering", "Information Technology", "Cyber Security");
-  }
+      if(highestSubject === "maths") recommendations.push("Computer Science","AI & Data Science","Applied Mathematics");
+      else if(highestSubject === "physics") recommendations.push("Mechanical Engineering","Electrical Engineering","Robotics");
+      else if(highestSubject === "chemistry") recommendations.push("Chemical Engineering","Biotechnology","Pharmacy");
+      else if(highestSubject === "biology") recommendations.push("Biotech","Medicine","Microbiology");
+      else if(highestSubject === "cs") recommendations.push("Software Engineering","Information Technology","Cyber Security");
 
-  // Skill-based extra recommendations
-  if(selectedSkills.includes("coding")){
-    recommendations.push("Full-Stack Development", "AI & Machine Learning");
-  }
-  if(selectedSkills.includes("circuits")){
-    recommendations.push("Electronics Engineering", "Embedded Systems");
-  }
-  if(selectedSkills.includes("creativity")){
-    recommendations.push("Architecture", "Graphic Design", "UI/UX");
-  }
-  if(selectedSkills.includes("machines")){
-    recommendations.push("Mechanical Engineering", "Automation", "Robotics");
-  }
-  if(selectedSkills.includes("communication")){
-    recommendations.push("Mass Communication", "Business Management", "Public Relations");
-  }
+      if(selected.includes("coding")) recommendations.push("Full-Stack Development","AI & Machine Learning");
+      if(selected.includes("circuits")) recommendations.push("Electronics Engineering","Embedded Systems");
+      if(selected.includes("creativity")) recommendations.push("Architecture","Graphic Design","UI/UX Design");
+      if(selected.includes("machines")) recommendations.push("Mechanical Engineering","Automation","Robotics");
+      if(selected.includes("communication")) recommendations.push("Mass Communication","Business Management","Public Relations");
 
-  // remove duplicates
-  recommendations = [...new Set(recommendations)];
+      recommendations = [...new Set(recommendations)];
 
-  // Build result card
-  let resultHTML = `
-    <h3>Course Recommendation Result</h3>
-    <p><b>Your strongest subject:</b> ${highestSubject.toUpperCase()}</p>
-    <p><b>Your chosen skills:</b> ${selectedSkills.length > 0 ? selectedSkills.join(", ") : "None"}</p>
-    <h4>Recommended Courses:</h4>
-    <ul>
-      ${recommendations.map(c => `<li>${c}</li>`).join("")}
-    </ul>
-  `;
-
-  resultCard.innerHTML = resultHTML;
-  resultStage.classList.remove("hidden");
-}
-
-
+      resultCard.innerHTML = `
+        <h3>Course Recommendation</h3>
+        <p><b>Your strongest subject:</b> ${highestSubject.toUpperCase()}</p>
+        <p><b>Your selected skills:</b> ${selected.length ? selected.join(", ") : "None"}</p>
+        <h4>Recommended Courses:</h4>
+        <ul>${recommendations.map(c => `<li>${c}</li>`).join("")}</ul>
+      `;
+    }
 
   });
   </script>
 </body>
 </html>
+
+
+git add .
+git commit -m "Updated website with latest changes"
+git push
